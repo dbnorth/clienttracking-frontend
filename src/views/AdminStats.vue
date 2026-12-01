@@ -38,6 +38,14 @@ const CHART_TYPES = [
   },
 ];
 
+/** Demographic options (stats filters / PDF includes all of these as sections). */
+const DEMOGRAPHIC_OPTIONS = [
+  { value: "race", title: "Race" },
+  { value: "ethnicity", title: "Ethnicity" },
+  { value: "gender", title: "Gender" },
+  { value: "initial_situation", title: "Initial situation" },
+];
+
 function defaultDateRange() {
   const to = new Date();
   const from = new Date();
@@ -69,6 +77,8 @@ const initialSituations = ref([]);
 const referralTypes = ref([]);
 const clientsFilterInitialSituationId = ref(null);
 const clientsFilterReferralTypeId = ref(null);
+const pdfDemographic = ref("race");
+const pdfLoading = ref(false);
 const loading = ref(false);
 const message = ref("");
 
@@ -210,6 +220,37 @@ const loadChart = async () => {
   }
 };
 
+const downloadPdfReport = async () => {
+  message.value = "";
+  if (!fromDate.value || !toDate.value) {
+    message.value = "Choose a from and to date.";
+    return;
+  }
+  if (fromDate.value > toDate.value) {
+    message.value = "From date must be on or before to date.";
+    return;
+  }
+  pdfLoading.value = true;
+  try {
+    const { blob, filename } = await StatsServices.downloadOrganizationReportPdf({
+      fromDate: fromDate.value,
+      toDate: toDate.value,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    message.value = e.message || "Could not generate PDF.";
+  } finally {
+    pdfLoading.value = false;
+  }
+};
+
 watch(selectedChart, () => {
   loadChart();
 });
@@ -245,7 +286,22 @@ onMounted(async () => {
                 hide-details
               />
             </v-col>
+            <v-col cols="12" md="4">
+              <v-select
+                v-model="pdfDemographic"
+                :items="DEMOGRAPHIC_OPTIONS"
+                item-title="title"
+                item-value="value"
+                label="Demographic"
+                density="compact"
+                hide-details
+              />
+            </v-col>
           </v-row>
+          <p class="text-caption text-medium-emphasis mb-3">
+            PDF uses the From/To dates and includes people helped with tables for Race, Ethnicity, Gender,
+            and Initial situation, plus requested/provided counts per service.
+          </p>
           <v-row align="center">
             <v-col cols="12" sm="6" :md="selectedChart === 'clientsAdded' ? 2 : 3">
               <v-text-field v-model="fromDate" type="date" label="From date" density="compact" hide-details />
@@ -307,8 +363,16 @@ onMounted(async () => {
                 hide-details
               />
             </v-col>
-            <v-col cols="12" md="2" class="d-flex align-center">
+            <v-col cols="12" md="auto" class="d-flex align-center flex-wrap ga-2">
               <v-btn color="primary" :loading="loading" @click="loadChart">Update chart</v-btn>
+              <v-btn
+                color="primary"
+                prepend-icon="mdi-file-pdf-box"
+                :loading="pdfLoading"
+                @click="downloadPdfReport"
+              >
+                Generate PDF report
+              </v-btn>
             </v-col>
           </v-row>
           <v-alert v-if="message" type="info" density="compact" variant="tonal" class="mt-3">{{ message }}</v-alert>
