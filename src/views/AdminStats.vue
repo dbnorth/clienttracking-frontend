@@ -300,7 +300,8 @@ onMounted(async () => {
           </v-row>
           <p class="text-caption text-medium-emphasis mb-3">
             PDF uses the From/To dates and includes people helped (Race, Ethnicity, Gender, Initial situation,
-            Housing location, Housing type), referral sources for the period, and requested/provided counts per service.
+            Housing location, Housing type), referral sources, referral agencies for people served,
+            and requested/provided counts per service.
           </p>
           <v-row align="center">
             <v-col cols="12" sm="6" :md="selectedChart === 'clientsAdded' ? 2 : 3">
